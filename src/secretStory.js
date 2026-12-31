@@ -172,7 +172,9 @@ export function playSecretStory(story, hooks = {}) {
         const isVideo = /\.mp4(\?|$)/i.test(src);
         if (isVideo) {
           bgImg.style.display = 'none'; bgVideo.style.display = '';
-          if (bgVideo.getAttribute('src') !== src) { bgVideo.src = src; bgVideo.muted = false; bgVideo.loop = false; bgVideo.currentTime = 0; bgVideo.play().catch(() => { bgVideo.muted = true; bgVideo.play().catch(() => {}); }); }
+          bgVideo.loop = true;
+          if (bgVideo.getAttribute('src') !== src) { bgVideo.src = src; bgVideo.muted = false; bgVideo.currentTime = 0; bgVideo.play().catch(() => { bgVideo.muted = true; bgVideo.play().catch(() => {}); }); }
+          else if (bgVideo.paused || bgVideo.ended) { bgVideo.currentTime = 0; bgVideo.play().catch(() => {}); }
         } else {
           bgVideo.style.display = 'none'; bgVideo.pause(); bgImg.style.display = '';
           if (bgImg.getAttribute('src') !== src) { bgImg.src = src; applyTrans(bgImg, li); }
