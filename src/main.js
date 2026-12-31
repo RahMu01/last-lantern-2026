@@ -185,4 +185,32 @@ let last=0;R.setAnimationLoop(ms=>{const t=ms/1000,dt=Math.min(t-last,.05);last=
 ra.rotation.z=waving?2.4+Math.sin(t*10)*.3:.2;body.position.y=walking?Math.abs(Math.cos(t*9))*.08:Math.sin(t*2)*.025;head.rotation.z=walking?0:Math.sin(t*1.3)*.06;
 eyes.forEach(e=>e.scale.y=t%3.2<.12?.1:1);
 cam.lookAt(look);composer.render()});
-story();
+me.position.set(0,0,9);me.rotation.y=Math.PI;cam.position.set(0,3,13.5);look.set(0,2,8);ui.style.display='none';
+// lantern switch intro: 3D loads behind it, story + sound start only after Play
+(()=>{const intro=$('#intro'),sw=$('#introSwitch'),txt=$('#introTxt');let started=false,AC;
+const tone=(f,d,type='sine',g=.15,slide=0)=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;
+if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);
+v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}};
+const noise=(dur,from,to,g)=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+const len=AC.sampleRate*dur,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+const src=AC.createBufferSource();src.buffer=buf;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;
+f.frequency.setValueAtTime(from,AC.currentTime);f.frequency.exponentialRampToValueAtTime(to,AC.currentTime+dur);
+const v=AC.createGain();v.gain.setValueAtTime(0,AC.currentTime);v.gain.linearRampToValueAtTime(g,AC.currentTime+dur*.35);
+v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur);
+src.connect(f).connect(v).connect(AC.destination);src.start()}catch(e){}};
+// Whoosh 4 Cinematic: switch click + deep flame whoosh + low sine + bell
+const cinematicWhoosh=()=>{tone(1800,.06,'square',.06);setTimeout(()=>tone(900,.07,'square',.06),65);
+setTimeout(()=>{noise(2,150,2400,.32);tone(110,1.8,'sine',.1,220);
+setTimeout(()=>{tone(1320,1.6,'sine',.13);tone(1980,1.2,'sine',.05)},900)},140)};
+const switchClick=()=>{tone(900,.07,'square',.06);setTimeout(()=>tone(1800,.06,'square',.05),65)};
+sw.addEventListener('click',()=>{const on=intro.classList.toggle('on');sw.setAttribute('aria-checked',on);
+if(on)cinematicWhoosh();else switchClick();
+txt.textContent=on?'The last lantern is glowing ✨':'Everything is dark... switch on the lantern'});
+$('#playBtn').addEventListener('click',()=>{if(started||!intro.classList.contains('on'))return;started=true;
+for(let k=0;k<26;k++){const d=document.createElement('div');d.className='intro-burst';const a=k/26*Math.PI*2,r=130+Math.random()*190;d.style.setProperty('--x',Math.cos(a)*r+'px');d.style.setProperty('--y',Math.sin(a)*r+'px');intro.append(d)}
+if(!timer)$('#snd').click();
+intro.classList.add('intro-out');
+setTimeout(()=>{intro.remove();story()},880)})})();
