@@ -5,6 +5,7 @@ import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {Fireworks} from './effects/Fireworks.js';
 import {renderCard,DESIGNS} from './ui/GreetingCard.js';
+import {fetchSecretStory,playSecretStory} from './secretStory.js';
 const $=s=>document.querySelector(s),ui=$('#ui'),big=$('#big'),T=THREE,rnd=(a,b)=>a+Math.random()*(b-a),wait=s=>new Promise(r=>setTimeout(r,s*1000));
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.prepend(R.domElement);
 const scene=new T.Scene();scene.background=new T.Color(0x071426);
@@ -102,9 +103,6 @@ const rd=new FileReader();rd.onload=()=>{const i=new Image();i.onload=()=>{const
 el('button','Remove photo').onclick=()=>{photo=null;f.value='';err.textContent=''};
 el('button','Continue').onclick=()=>n.value.trim()?done({name:n.value.trim(),photo,nick:k.value.trim().toLowerCase()}):err.textContent='Please type your name first.'})}
 function show(src){const m=$('#mem');m.textContent='';m.style.display='grid';const d=el('div','',m),i=el('img','',d);i.src=src;i.alt='Memory';i.onerror=()=>d.textContent='📷 Photo goes here';gsap.fromTo(d,{opacity:0,rotationY:90,scale:.5},{opacity:1,rotationY:0,rotation:rnd(-5,5),scale:1,duration:1})}
-async function secret(f){await say('Wait... this lantern is different.');scene.background.set(0x010308);city.visible=false;await say('Someone already filled it.','Open the memories');light(4);
-for(let i=0;i<f.photos.length;i++){show(f.photos[i]);await say(f.captions[i]||'')}$('#mem').style.display='none';
-await say('Hey '+f.name+',\n'+f.letter+'\n\nHappy New Year, buddy.','Continue','A letter for you');city.visible=true;scene.background.set(0x071426)}
 async function story(){
 gsap.set(ui,{x:0,xPercent:-50});ui.style.display='none';
 // 1. walk home while the camera slowly zooms out (no text)
@@ -119,7 +117,11 @@ big.textContent='';big.style.top='';sfx(200,60,1.2,.08);gsap.to(door.rotation,{y
 // 3. 3D pop-up form
 const pending=form();ui.style.display='';gsap.fromTo(ui,{scale:.2,rotationX:-70,opacity:0,transformPerspective:800},{scale:1,rotationX:0,opacity:1,duration:1,ease:'back.out(1.6)'});
 const u=await pending;ui.style.display='none';
-const f=(window.FRIENDS||[]).find(x=>x.nickname.toLowerCase()===u.nick);if(f)await secret(f);ui.style.display='none';
+// Secret chapter check runs quietly in the background (server-side, see
+// api/secret.js). Nothing special happens now; if the nickname matches a
+// close friend, their 2026 story opens after the fireworks. Wrong or empty
+// nickname => null => the normal story, with no hint.
+const secretPromise=u.nick?fetchSecretStory(u.nick):Promise.resolve(null);
 // 4. stairs to the roof
 shot([11,5.5,7],[1.5,2.5,-2],2);await move(3.3,0,1.3,2.4);shot([11,8,3],[1.5,4,-2.5],4);await move(3.3,4.6,-3.8,4.2);await move(0,4.6,-3,2);await face();
 // 5. the story on the roof
@@ -139,6 +141,14 @@ fw.show(true,.5);const fx=[{z:-900},{rotationY:100},{x:-400,rotationZ:-15},{y:30
 const wishes=['May your heart find peace.','May your hard work finally bloom.','May you have courage to begin again.','May your people always stay close.','May 2027 surprise you beautifully.','May every exam and goal go your way.','May your smile come easily and often.','May your family stay healthy and happy.','May you meet people who truly value you.','May your quiet prayers be answered.','May you travel somewhere you dreamed of.','May your worries become small stories.','May your talent find its stage.','May your rizq be full of barakah.','May love find you in gentle ways.'].sort(()=>Math.random()-.5).slice(0,5);
 for(let i=0;i<5;i++){big.textContent='';const art=art3d(i);const w=el('div',wishes[i],big);w.style.cssText='font-size:clamp(32px,4.5vw,64px);max-width:900px;margin:0 auto;padding:0 24px;line-height:1.35';
 shot([i%2?2.5:-2.5,7+i*.2,2],[0,10,-18],4.5);gsap.from(w,{...fx[i],opacity:0,filter:'blur(14px)',transformPerspective:800,duration:1.4,ease:'power3.out'});await wait(3.8);await gsap.to(w,{opacity:0,scale:1.3,filter:'blur(10px)',duration:.7});gsap.to(art.scale,{x:0,y:0,z:0,duration:.4,onComplete:()=>scene.remove(art)})}
+// 7b. close-friend secret chapter: after the fireworks, before the card.
+// Only plays when the server confirmed the nickname; otherwise skipped.
+const secretStory=await secretPromise;
+if(secretStory){big.textContent='';fw.show(true,.12);scene.background.set(0x010308);city.visible=false;light(4);
+await playSecretStory(secretStory,{
+onLetterStart:()=>{face(0);waving=true;gsap.to(mouth.scale,{x:1.7,y:1.7,duration:.6});shot([0,6.6,.4],[0,6.1,-5.4],2.5)},
+onLetterEnd:()=>{waving=false;gsap.to(mouth.scale,{x:1,y:1,duration:.6})}});
+city.visible=true;scene.background.set(0x071426);fw.show(true,.5);shot([0,7,2],[0,10,-18],2.5)}
 // 8. the card in a 3D frame
 big.textContent='';const urls=await Promise.all(DESIGNS.map((_,d)=>renderCard(u,d,wishes[0])));
 const stage=el('div','',document.body);stage.id='stage';el('label','Pick your card',stage);
@@ -147,11 +157,10 @@ const picks=el('div','',stage);picks.className='picker';const a=el('a','Download
 const thumbs=urls.map((url,d)=>{const b=el('button','',picks);b.setAttribute('aria-label',DESIGNS[d]);el('img','',b).src=url;return b});
 const pick=d=>{img.src=a.href=urls[d];a.download='newyear-2027-'+(d+1)+'.png';thumbs.forEach((b,i)=>b.classList.toggle('on',i===d))};
 thumbs.forEach((b,d)=>b.onclick=()=>{pick(d);gsap.fromTo(frame,{rotationY:-180},{rotationY:0,duration:.9,overwrite:true})});pick(4);
-const more=f?null:new Promise(r=>el('button','One more thing 💌',stage).onclick=r);el('button','Replay',stage).onclick=()=>location.reload();
+const more=new Promise(r=>el('button','One more thing 💌',stage).onclick=r);el('button','Replay',stage).onclick=()=>location.reload();
 fw.finale();await gsap.from(frame,{rotationY:720,scale:0,z:-600,duration:2.4,ease:'power3.out'});
 gsap.fromTo(frame,{rotationY:-9},{rotationY:9,duration:3,yoyo:true,repeat:-1,ease:'sine.inOut'});gsap.to(frame,{y:-10,duration:2,yoyo:true,repeat:-1,ease:'sine.inOut'});
-if(!more)return;
-// ending for normal visitors: contacts, smile and wave
+// ending: contacts, smile and wave
 await more;await gsap.to(stage,{opacity:0,scale:.8,duration:.8});stage.remove();fw.show(true,.3);
 face(0);await shot([0,6.4,1],[0,5.6,-5.4],2.5);
 const bye=say('Send me anything, '+u.name+'. A wish, a memory or just a hi. Find me here:','Bye for now 👋');
