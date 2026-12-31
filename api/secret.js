@@ -41,8 +41,8 @@ const notFound = (res) => res.status(404).json({ ok: false });
 export default async function handler(req, res) {
   if (req.method !== 'POST') return notFound(res);
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) return notFound(res); // not provisioned yet: normal flow
 
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
@@ -58,7 +58,9 @@ export default async function handler(req, res) {
   if (!nickname || nickname.length > 64) return notFound(res);
 
   const hash = createHash('sha256').update(nickname).digest('hex');
-  const headers = { apikey: key, authorization: `Bearer ${key}` };
+  const headers = key.startsWith('sb_')
+    ? { apikey: key }
+    : { apikey: key, authorization: `Bearer ${key}` };
 
   try {
     const friendRes = await fetch(
