@@ -52,6 +52,9 @@ export function playSecretStory(story, hooks = {}) {
     const media = el('div', '', frame);
     media.className = 'ss-media';
     const caption = el('figcaption', '', frame);
+    const shine = el('div', '', frame); shine.className = 'ss-shine';
+    const sideL = el('img', '', root); sideL.className = 'ss-side ss-side-left'; sideL.alt = 'Previous memory';
+    const sideR = el('img', '', root); sideR.className = 'ss-side ss-side-right'; sideR.alt = 'Next memory';
     const textBox = el('div', '', root);
     textBox.className = 'ss-text';
     const count = el('div', '', textBox);
@@ -72,6 +75,24 @@ export function playSecretStory(story, hooks = {}) {
       const s = steps[idx];
       if (s && s.url && s.type !== 'video') new Image().src = s.url;
     };
+
+    const TRANS = 12;
+    const burst = (x, y) => { for (let k = 0; k < 12; k++) { const d = el('div', k % 2 ? '💛' : '✨', document.body); d.className = 'ss-burst'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.setProperty('--x', (Math.random() * 220 - 110) + 'px'); d.style.setProperty('--y', (Math.random() * -220 - 30) + 'px'); setTimeout(() => d.remove(), 1250); } };
+    const particleTimer = setInterval(() => { const d = el('div', '', root); d.className = 'ss-particle'; const sz = 3 + Math.random() * 6; d.style.cssText = `left:${Math.random() * 100}%;width:${sz}px;height:${sz}px;animation-duration:${4.5 + Math.random() * 4}s;opacity:.9`; setTimeout(() => d.remove(), 9000); }, 380);
+    const thumbFor = (idx) => { const st = steps[idx]; if (!st) return ''; if (st.type !== 'video') return st.url || ''; const near = steps[idx - 1] && steps[idx - 1].type !== 'video' ? steps[idx - 1] : steps[idx + 1]; return (near && near.url) || letterBg[0] || ''; };
+    const updateSides = () => {
+      if (i < 0) { sideL.style.display = sideR.style.display = 'none'; return; }
+      if (i < steps.length) {
+        const l = thumbFor(i - 1), r = thumbFor(i + 1);
+        sideL.style.display = l ? '' : 'none'; if (l) sideL.src = l;
+        sideR.style.display = r ? '' : 'none'; if (r) sideR.src = r;
+      } else if (letterBg.length) {
+        const li = i - steps.length;
+        sideL.style.display = li > 0 ? '' : 'none'; sideL.src = letterBg[(li - 1 + letterBg.length) % letterBg.length];
+        sideR.style.display = li < letter.length - 1 ? '' : 'none'; sideR.src = letterBg[(li + 1) % letterBg.length];
+      } else sideL.style.display = sideR.style.display = 'none';
+    };
+    const applyTrans = (node, idx) => { node.classList.remove('ss-anim', ...Array.from({length: TRANS}, (_, k) => 'ss-t' + k)); void node.offsetWidth; node.classList.add('ss-anim', 'ss-t' + (((idx % TRANS) + TRANS) % TRANS)); if (node === frame) setTimeout(() => node.classList.remove('ss-anim', ...Array.from({length: TRANS}, (_, k) => 'ss-t' + k)), 3300); };
 
     function setMedia(step) {
       media.textContent = '';
@@ -102,7 +123,7 @@ export function playSecretStory(story, hooks = {}) {
       }
     }
 
-    function render() {
+    function render() { updateSides();
       root.classList.toggle('ss-letter', i >= steps.length);
       root.classList.toggle('ss-intro', i === -1);
       back.style.visibility = i <= -1 ? 'hidden' : 'visible';
@@ -130,10 +151,10 @@ export function playSecretStory(story, hooks = {}) {
         next.textContent = i === steps.length - 1 ? 'One last thing 💌' : 'Next memory';
         // Professional motion: slide + scale + alternating polaroid tilt,
         // golden shine sweep (CSS), gentle float (CSS), text fade-up.
-        frame.classList.remove('ss-in');
-        void frame.offsetWidth; // restart animation
         frame.style.setProperty('--tilt', i % 2 ? '1.6deg' : '-1.6deg');
-        frame.classList.add('ss-in');
+        frame.style.transform = '';
+        applyTrans(frame, i);
+        shine.classList.remove('ss-go'); void shine.offsetWidth; shine.classList.add('ss-go');
         textBox.classList.remove('ss-fade');
         void textBox.offsetWidth;
         textBox.classList.add('ss-fade');
@@ -146,7 +167,7 @@ export function playSecretStory(story, hooks = {}) {
       if (letterBg.length) {
         bgBox.style.display = '';
         const src = letterBg[li % letterBg.length];
-        if (bgImg.getAttribute('src') !== src) bgImg.src = src;
+        if (bgImg.getAttribute('src') !== src) { bgImg.src = src; applyTrans(bgImg, li); }
       }
       count.textContent = `FOR YOU • ${li + 1} / ${letter.length}`;
       month.textContent = '';
@@ -178,6 +199,7 @@ export function playSecretStory(story, hooks = {}) {
       if (i === -1 && hooks.onIntroStart) hooks.onIntroStart();
       if (i >= total) {
         if (hooks.onLetterEnd) hooks.onLetterEnd();
+        clearInterval(particleTimer);
         root.classList.add('ss-out');
         setTimeout(() => { root.remove(); resolve(); }, 650);
         return;
@@ -187,7 +209,14 @@ export function playSecretStory(story, hooks = {}) {
 
     next.onclick = () => go(i + 1);
     back.onclick = () => go(i - 1);
-    frame.onclick = () => go(i + 1);
+    sideL.onclick = (e) => { e.stopPropagation(); burst(e.clientX, e.clientY); go(i - 1); };
+    sideR.onclick = (e) => { e.stopPropagation(); burst(e.clientX, e.clientY); go(i + 1); };
+    let dragStart = null, dragged = false;
+    frame.addEventListener('pointerdown', (e) => { dragStart = [e.clientX, e.clientY]; dragged = false; });
+    frame.addEventListener('pointermove', (e) => { if (!dragStart) return; const dx = e.clientX - dragStart[0], dy = e.clientY - dragStart[1]; if (Math.abs(dx) + Math.abs(dy) > 14) { dragged = true; frame.style.animation = 'none'; frame.style.transform = `rotateY(${Math.max(-22, Math.min(22, dx / 6))}deg) rotateX(${Math.max(-16, Math.min(16, -dy / 6))}deg) scale(1.03)`; } });
+    const endDrag = () => { dragStart = null; frame.style.transform = ''; frame.style.animation = ''; };
+    frame.addEventListener('pointerup', endDrag); frame.addEventListener('pointercancel', endDrag);
+    frame.onclick = (e) => { burst(e.clientX, e.clientY); if (dragged) { dragged = false; return; } go(i + 1); };
     if (hooks.onIntroStart) hooks.onIntroStart();
     render();
     requestAnimationFrame(() => root.classList.add('ss-show'));

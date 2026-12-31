@@ -65,6 +65,41 @@ label{display:block;font-size:14px;text-align:left}
 .ss-back{background:#22365e;color:var(--cream)}
 .ss-next{background:linear-gradient(#f3cf7d,#d9ad55);color:#231603}
 
+
+/* premium photo-card transitions (12 rotating) + particles + side thumbs */
+#secretStory{perspective:1200px}
+.ss-frame{transform-style:preserve-3d;will-change:transform}
+.ss-shine{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,#0000 35%,#fff9 50%,#0000 65%);transform:translateX(-130%)}
+.ss-shine.ss-go{transition:transform .95s ease;transform:translateX(130%)}
+.ss-anim{animation-duration:.95s;animation-timing-function:cubic-bezier(.2,.9,.25,1);animation-fill-mode:both}
+.ss-t0{animation-name:ssFlip}.ss-t1{animation-name:ssCube}.ss-t2{animation-name:ssZoomBlur}.ss-t3{animation-name:ssSwing}.ss-t4{animation-name:ssStack}.ss-t5{animation-name:ssKen;animation-duration:3.2s}.ss-t6{animation-name:ssCurtain}.ss-t7{animation-name:ssCircle}.ss-t8{animation-name:ssGlitch}.ss-t9{animation-name:ssPage}.ss-t10{animation-name:ssFloatUp}.ss-t11{animation-name:ssSpiral}
+@keyframes ssFlip{from{transform:rotateY(90deg) scale(.85);opacity:0}to{transform:rotate(var(--tilt,-1.6deg));opacity:1}}
+@keyframes ssCube{from{transform:rotateY(-70deg) translateX(55%) scale(.9);opacity:0}to{transform:rotate(var(--tilt,-1.6deg));opacity:1}}
+@keyframes ssZoomBlur{from{transform:scale(1.45);filter:blur(16px);opacity:0}to{transform:rotate(var(--tilt,-1.6deg)) scale(1);filter:none;opacity:1}}
+@keyframes ssSwing{0%{transform:rotate(-8deg) translateY(-70px);opacity:0}60%{transform:rotate(3deg);opacity:1}100%{transform:rotate(var(--tilt,-1.6deg));opacity:1}}
+@keyframes ssStack{from{transform:translate(65%,40px) rotate(12deg) scale(.85);opacity:0}to{transform:rotate(var(--tilt,-1.6deg));opacity:1}}
+@keyframes ssKen{from{transform:rotate(var(--tilt,-1.6deg)) scale(1)}to{transform:rotate(var(--tilt,-1.6deg)) scale(1.07)}}
+@keyframes ssCurtain{from{clip-path:inset(0 50% 0 50%);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes ssCircle{from{clip-path:circle(0% at 50% 42%)}to{clip-path:circle(78% at 50% 42%)}}
+@keyframes ssGlitch{0%{transform:translate(-7px,2px);filter:hue-rotate(70deg)}30%{transform:translate(7px,-2px)}55%{transform:translate(-3px,0);filter:none}100%{transform:rotate(var(--tilt,-1.6deg))}}
+@keyframes ssPage{from{transform:rotateY(-95deg);transform-origin:left center;opacity:.35}to{transform:rotate(var(--tilt,-1.6deg));opacity:1}}
+@keyframes ssFloatUp{from{transform:translateY(90px) scale(.92);opacity:0;filter:blur(8px)}to{transform:rotate(var(--tilt,-1.6deg));opacity:1;filter:none}}
+@keyframes ssSpiral{from{transform:rotate(-14deg) scale(.55);opacity:0}to{transform:rotate(var(--tilt,-1.6deg)) scale(1);opacity:1}}
+.ss-particle{position:absolute;bottom:-12px;border-radius:50%;background:#ffd98a;box-shadow:0 0 12px #ffd98a;pointer-events:none;z-index:1;animation:ssRise linear forwards}
+@keyframes ssRise{to{transform:translateY(-112dvh) rotate(320deg);opacity:0}}
+.ss-burst{position:fixed;z-index:30;pointer-events:none;font-size:21px;animation:ssBurst 1.15s ease-out forwards}
+@keyframes ssBurst{to{transform:translate(var(--x),var(--y)) scale(1.55) rotate(38deg);opacity:0}}
+.ss-side{position:absolute;top:34%;width:58px;height:76px;object-fit:cover;border:5px solid #fff8e8;border-radius:7px;box-shadow:0 16px 40px #000a;opacity:.78;transition:width .35s,height .35s,opacity .35s,transform .35s;z-index:6;cursor:pointer;background:#22365e}
+.ss-side-left{left:5px;transform:translateY(-50%) rotate(-7deg)}
+.ss-side-right{right:5px;transform:translateY(-50%) rotate(7deg)}
+.ss-side:hover,.ss-side:active{width:122px;height:160px;opacity:1;z-index:9;transform:translateY(-50%) rotate(0)}
+.ss-letter-bg img.ss-anim{animation-duration:1.1s}
+#frame{transform-style:preserve-3d;cursor:pointer}
+.card-side{position:absolute;top:38%;width:52px;border:4px solid #fff8e8;border-radius:7px;box-shadow:0 16px 40px #000a;opacity:.8;transition:.35s;z-index:6;cursor:pointer}
+.card-side-left{left:5px;transform:translateY(-50%) rotate(-7deg)}
+.card-side-right{right:5px;transform:translateY(-50%) rotate(7deg)}
+.card-side:hover,.card-side:active{width:118px;opacity:1;z-index:9;transform:translateY(-50%) rotate(0)}
+@media (max-width:700px){.ss-side{width:40px;height:54px;top:27%;border-width:3px}.ss-side:hover,.ss-side:active{width:96px;height:128px}.card-side{width:38px}.card-side:hover,.card-side:active{width:92px}}
 @media (max-width:700px){#big{font-size:min(10.5vw,8.5vh);padding:0 12px;box-sizing:border-box}#frame{width:min(70vw,31dvh)}.picker{margin-top:6px}.ss-frame{width:min(94vw,44dvh)}.ss-text{width:94vw}.ss-text h2{font-size:30px}.ss-text p{font-size:19px}.ss-row{width:94vw}.ss-row button{flex:1;padding:12px 8px}}
 @media (min-width:701px){#frame{width:min(420px,42dvh)}.ss-frame{width:min(520px,54dvh)}.ss-text{width:560px}.ss-text h2{font-size:42px}.ss-text p{font-size:23px}.ss-row button{padding:14px 36px;font-size:19px}}
 </style></head><body>
