@@ -36,7 +36,7 @@ export function playSecretStory(story, hooks = {}) {
     const letter = Array.isArray(story.letter)
       ? story.letter
       : String(story.letter || '').split(/\n+/).filter(Boolean);
-    let i = -1; // -1 = intro, 0..steps-1 = memories, steps.length.. = letter
+    let i = -1, typeTimer=null, autoTimer=null, audioCtx=null; // -1 = intro, 0..steps-1 = memories, steps.length.. = letter
     const total = steps.length + letter.length;
 
     const root = el('div', '', document.body);
@@ -86,6 +86,7 @@ export function playSecretStory(story, hooks = {}) {
 
     function render() {
       root.classList.toggle('ss-letter', i >= steps.length);
+      root.classList.toggle('ss-intro', i === -1);
       back.style.visibility = i <= -1 ? 'hidden' : 'visible';
       if (i === -1) {
         // Dark, quiet transition after the fireworks.
@@ -103,7 +104,7 @@ export function playSecretStory(story, hooks = {}) {
         setMedia(s);
         caption.textContent = (s.title || '').toLowerCase();
         count.textContent = `${(s.month || 'MEMORY').toUpperCase()} • ${i + 1} / ${steps.length}`;
-        month.textContent = (s.month || '').toUpperCase();
+        month.textContent = '';
         title.textContent = s.title || '';
         body.textContent = s.text || '';
         next.textContent = i === steps.length - 1 ? 'One last thing 💌' : 'Next memory';
@@ -126,19 +127,30 @@ export function playSecretStory(story, hooks = {}) {
       month.textContent = '';
       title.textContent = '';
       body.textContent = '';
-      letter[li].split(' ').forEach((w, j) => {
-        const s = el('span', w + ' ', body);
-        s.className = 'ss-word';
-        s.style.animationDelay = `${j * 70}ms`;
-      });
       next.textContent = li === letter.length - 1 ? 'Happy New Year ❤️' : 'Next sentence';
+      // Typing effect with soft tick sound, then auto-move to next sentence.
+      const full = letter[li]; let pos = 0;
+      const tick = () => { try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; g.gain.setValueAtTime(.015, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + .04);
+        o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + .045);
+      } catch {} };
+      typeTimer = setInterval(() => {
+        pos++; body.textContent = full.slice(0, pos);
+        if (full[pos-1] !== ' ') tick();
+        if (pos >= full.length) { clearInterval(typeTimer);
+          autoTimer = setTimeout(() => go(i + 1), li === letter.length - 1 ? 3200 : 1900); }
+      }, 38);
     }
 
-    function go(n) {
+    function go(n) { clearInterval(typeTimer); clearTimeout(autoTimer);
       const wasLetter = i >= steps.length;
       i = Math.max(-1, Math.min(total, n));
       const isLetter = i >= steps.length && i < total;
       if (isLetter && !wasLetter && hooks.onLetterStart) hooks.onLetterStart();
+      if (i === -1 && hooks.onIntroStart) hooks.onIntroStart();
       if (i >= total) {
         if (hooks.onLetterEnd) hooks.onLetterEnd();
         root.classList.add('ss-out');
@@ -151,6 +163,7 @@ export function playSecretStory(story, hooks = {}) {
     next.onclick = () => go(i + 1);
     back.onclick = () => go(i - 1);
     frame.onclick = () => go(i + 1);
+    if (hooks.onIntroStart) hooks.onIntroStart();
     render();
     requestAnimationFrame(() => root.classList.add('ss-show'));
     preload(0);

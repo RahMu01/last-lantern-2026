@@ -42,16 +42,16 @@ label{display:block;font-size:14px;text-align:left}
 /* secret story player: square frame top, text bottom right */
 #secretStory{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:radial-gradient(circle at 50% 12%,#16294d,#040a18 68%);opacity:0;transition:opacity .8s;overflow:auto}
 #secretStory.ss-show{opacity:1}#secretStory.ss-out{opacity:0}
-#secretStory.ss-letter{background:linear-gradient(#040a1800 30%,#040a18d9 62%)}
-.ss-frame{position:relative;margin:0;width:min(94vw,52dvh);aspect-ratio:1/1.08;padding:10px 10px 34px;border-radius:14px;background:linear-gradient(160deg,#fff8e8,#f3e3bd);box-shadow:0 30px 70px #000c,0 0 50px #d9ad5566;overflow:hidden;animation:ssFloat 5s ease-in-out infinite;cursor:pointer}
+#secretStory.ss-letter,#secretStory.ss-intro{background:linear-gradient(#040a1800 28%,#040a18d9 60%)}
+.ss-frame{position:relative;margin:0;width:min(92vw,480px,46dvh);aspect-ratio:1/1.08;padding:10px 10px 34px;border-radius:14px;background:linear-gradient(160deg,#fff8e8,#f3e3bd);box-shadow:0 30px 70px #000c,0 0 50px #d9ad5566;overflow:hidden;animation:ssFloat 5s ease-in-out infinite;cursor:pointer}
 .ss-frame::after{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,#0000 45%,#ffffff55 50%,#0000 55%);animation:shine 3.5s infinite;pointer-events:none}
 @keyframes ssFloat{0%,100%{transform:translateY(0) rotate(var(--tilt,-1.6deg))}50%{transform:translateY(-8px) rotate(var(--tilt,-1.6deg))}}
 .ss-frame.ss-in{animation:ssIn .9s cubic-bezier(.2,.9,.25,1.2),ssFloat 5s ease-in-out .9s infinite}
 @keyframes ssIn{from{opacity:0;transform:translateX(70px) scale(.86) rotate(5deg)}to{opacity:1;transform:translateY(0) rotate(var(--tilt,-1.6deg))}}
-.ss-media{width:100%;height:100%;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1d3a6e,#071426);display:grid;place-items:center}
+.ss-media{width:100%;height:calc(100% - 44px);border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1d3a6e,#071426);display:grid;place-items:center}
 .ss-media img,.ss-media video{display:block;width:100%;height:100%;object-fit:contain}
 .ss-frame figcaption{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:italic 700 15px Georgia,serif;color:#7a5a1e}
-.ss-text{width:min(88vw,560px);margin:auto 0 0 auto;text-align:left;padding-top:16px}
+.ss-text{width:min(92vw,560px);margin:14px auto 0;text-align:left;padding-top:16px}
 .ss-text.ss-fade{animation:ssFade .8s ease both}
 @keyframes ssFade{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 .ss-count{color:var(--gold);letter-spacing:.22em;font-size:12px;font-weight:800}
@@ -60,7 +60,7 @@ label{display:block;font-size:14px;text-align:left}
 .ss-text p{margin:0;font:500 clamp(18px,4.6vw,23px)/1.5 Georgia,serif;color:#f5ead2}
 .ss-word{display:inline-block;opacity:0;transform:translateY(16px) rotateX(70deg);animation:ssWord .55s forwards}
 @keyframes ssWord{to{opacity:1;transform:none}}
-.ss-row{display:flex;gap:12px;justify-content:center;padding-top:18px}
+.ss-row{display:flex;gap:12px;justify-content:center;padding-top:18px;margin-top:auto}
 .ss-back{background:#22365e;color:var(--cream)}
 .ss-next{background:linear-gradient(#f3cf7d,#d9ad55);color:#231603}
 </style></head><body>

@@ -146,6 +146,7 @@ shot([i%2?2.5:-2.5,7+i*.2,2],[0,10,-18],4.5);gsap.from(w,{...fx[i],opacity:0,fil
 const secretStory=await secretPromise;
 if(secretStory){big.textContent='';fw.show(true,.12);scene.background.set(0x010308);city.visible=false;light(4);
 await playSecretStory(secretStory,{
+onIntroStart:()=>{face(0);waving=true;shot([0,6.6,.4],[0,6.1,-5.4],2.5)},
 onLetterStart:()=>{face(0);waving=true;gsap.to(mouth.scale,{x:1.7,y:1.7,duration:.6});shot([0,6.6,.4],[0,6.1,-5.4],2.5)},
 onLetterEnd:()=>{waving=false;gsap.to(mouth.scale,{x:1,y:1,duration:.6})}});
 city.visible=true;scene.background.set(0x071426);fw.show(true,.5);shot([0,7,2],[0,10,-18],2.5)}
