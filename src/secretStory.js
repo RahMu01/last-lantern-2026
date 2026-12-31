@@ -46,6 +46,8 @@ export function playSecretStory(story, hooks = {}) {
     bgBox.className = 'ss-letter-bg';
     const bgImg = el('img', '', bgBox);
     bgImg.alt = '';
+    const bgVideo = el('video', '', bgBox);
+    bgVideo.playsInline = true; bgVideo.preload = 'auto'; bgVideo.style.display = 'none';
     bgBox.style.display = 'none';
     const frame = el('figure', '', root);
     frame.className = 'ss-frame';
@@ -167,7 +169,14 @@ export function playSecretStory(story, hooks = {}) {
       if (letterBg.length) {
         bgBox.style.display = '';
         const src = letterBg[li % letterBg.length];
-        if (bgImg.getAttribute('src') !== src) { bgImg.src = src; applyTrans(bgImg, li); }
+        const isVideo = /\.mp4(\?|$)/i.test(src);
+        if (isVideo) {
+          bgImg.style.display = 'none'; bgVideo.style.display = '';
+          if (bgVideo.getAttribute('src') !== src) { bgVideo.src = src; bgVideo.muted = false; bgVideo.loop = false; bgVideo.currentTime = 0; bgVideo.play().catch(() => { bgVideo.muted = true; bgVideo.play().catch(() => {}); }); }
+        } else {
+          bgVideo.style.display = 'none'; bgVideo.pause(); bgImg.style.display = '';
+          if (bgImg.getAttribute('src') !== src) { bgImg.src = src; applyTrans(bgImg, li); }
+        }
       }
       count.textContent = `FOR YOU • ${li + 1} / ${letter.length}`;
       month.textContent = '';
@@ -199,7 +208,7 @@ export function playSecretStory(story, hooks = {}) {
       if (i === -1 && hooks.onIntroStart) hooks.onIntroStart();
       if (i >= total) {
         if (hooks.onLetterEnd) hooks.onLetterEnd();
-        clearInterval(particleTimer);
+        clearInterval(particleTimer); try { bgVideo.pause(); } catch {}
         root.classList.add('ss-out');
         setTimeout(() => { root.remove(); resolve(); }, 650);
         return;
