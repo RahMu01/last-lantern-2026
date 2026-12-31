@@ -64,11 +64,20 @@ export default async function handler(req, res) {
 
   try {
     const friendRes = await fetch(
-      `${url}/rest/v1/secret_friends?nickname_hash=eq.${hash}&select=id,display_name,letter_lines&limit=1`,
+      `${url}/rest/v1/secret_friends?nickname_hash=eq.${hash}&select=id,display_name,letter_lines,letter_bg_paths&limit=1`,
       { headers }
     );
-    if (!friendRes.ok) return notFound(res);
-    const friends = await friendRes.json();
+    let friends;
+    if (!friendRes.ok) {
+      const retry = await fetch(
+        `${url}/rest/v1/secret_friends?nickname_hash=eq.${hash}&select=id,display_name,letter_lines&limit=1`,
+        { headers }
+      );
+      if (!retry.ok) return notFound(res);
+      friends = await retry.json();
+    } else {
+      friends = await friendRes.json();
+    }
     if (!Array.isArray(friends) || !friends.length) {
       noteFailure(ip);
       return notFound(res);
@@ -77,11 +86,22 @@ export default async function handler(req, res) {
 
     const stepsRes = await fetch(
       `${url}/rest/v1/secret_steps?friend_id=eq.${friend.id}` +
-        `&select=month,title,body,storage_path,media_type&order=sort.asc`,
+        `&select=month,title,body,storage_path,media_type,zoom_scale,zoom_origin&order=sort.asc`,
       { headers }
     );
-    if (!stepsRes.ok) return notFound(res);
-    const rows = await stepsRes.json();
+    let rows;
+    if (!stepsRes.ok) {
+      // Older schema without zoom columns: retry with the original select.
+      const retry = await fetch(
+        `${url}/rest/v1/secret_steps?friend_id=eq.${friend.id}` +
+          `&select=month,title,body,storage_path,media_type&order=sort.asc`,
+        { headers }
+      );
+      if (!retry.ok) return notFound(res);
+      rows = await retry.json();
+    } else {
+      rows = await stepsRes.json();
+    }
     if (!Array.isArray(rows) || !rows.length) return notFound(res);
 
     const steps = [];
@@ -107,7 +127,24 @@ export default async function handler(req, res) {
         text: row.body || '',
         url: signedUrl,
         type: row.media_type === 'video' ? 'video' : 'image',
+        zoom: row.zoom_scale ? Number(row.zoom_scale) : null,
+        origin: row.zoom_origin || null,
       });
+    }
+
+    const letterBg = [];
+    const bgPaths = Array.isArray(friend.letter_bg_paths) ? friend.letter_bg_paths : [];
+    for (const path of bgPaths) {
+      if (!path) continue;
+      const signRes = await fetch(`${url}/storage/v1/object/sign/${BUCKET}/${path}`, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ expiresIn: SIGNED_URL_SECONDS }),
+      });
+      if (signRes.ok) {
+        const signed = await signRes.json();
+        if (signed && signed.signedURL) letterBg.push(`${url}/storage/v1${signed.signedURL}`);
+      }
     }
 
     return res.status(200).json({
@@ -115,6 +152,7 @@ export default async function handler(req, res) {
       name: friend.display_name || '',
       steps,
       letter: Array.isArray(friend.letter_lines) ? friend.letter_lines : [],
+      letterBg,
     });
   } catch {
     return notFound(res);

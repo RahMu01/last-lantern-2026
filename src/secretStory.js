@@ -41,6 +41,12 @@ export function playSecretStory(story, hooks = {}) {
 
     const root = el('div', '', document.body);
     root.id = 'secretStory';
+    const letterBg = Array.isArray(story.letterBg) ? story.letterBg.filter(Boolean) : [];
+    const bgBox = el('div', '', root);
+    bgBox.className = 'ss-letter-bg';
+    const bgImg = el('img', '', bgBox);
+    bgImg.alt = '';
+    bgBox.style.display = 'none';
     const frame = el('figure', '', root);
     frame.className = 'ss-frame';
     const media = el('div', '', frame);
@@ -82,6 +88,18 @@ export function playSecretStory(story, hooks = {}) {
         img.src = step.url;
         img.alt = step.title || 'Memory';
       }
+      // Optional per-step slow zoom (data-driven): start at scale 1, then
+      // ease to the stored scale around the stored origin over 3.5s.
+      const zoom = Number(step.zoom);
+      if (zoom && zoom > 1) {
+        const node = media.firstChild;
+        node.style.transformOrigin = step.origin || '50% 50%';
+        node.style.transform = 'scale(1)';
+        node.style.transition = 'transform 3.5s ease';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          node.style.transform = `scale(${zoom})`;
+        }));
+      }
     }
 
     function render() {
@@ -90,6 +108,7 @@ export function playSecretStory(story, hooks = {}) {
       back.style.visibility = i <= -1 ? 'hidden' : 'visible';
       if (i === -1) {
         // Dark, quiet transition after the fireworks.
+        bgBox.style.display = 'none';
         frame.style.display = 'none';
         count.textContent = '';
         month.textContent = 'WAIT...';
@@ -100,6 +119,7 @@ export function playSecretStory(story, hooks = {}) {
       }
       if (i < steps.length) {
         const s = steps[i];
+        bgBox.style.display = 'none';
         frame.style.display = '';
         setMedia(s);
         caption.textContent = (s.title || '').toLowerCase();
@@ -123,6 +143,11 @@ export function playSecretStory(story, hooks = {}) {
       // Final letter: sentences one after another over the smiling 3D RahMu.
       const li = i - steps.length;
       frame.style.display = 'none';
+      if (letterBg.length) {
+        bgBox.style.display = '';
+        const src = letterBg[li % letterBg.length];
+        if (bgImg.getAttribute('src') !== src) bgImg.src = src;
+      }
       count.textContent = `FOR YOU • ${li + 1} / ${letter.length}`;
       month.textContent = '';
       title.textContent = '';
@@ -149,7 +174,7 @@ export function playSecretStory(story, hooks = {}) {
       const wasLetter = i >= steps.length;
       i = Math.max(-1, Math.min(total, n));
       const isLetter = i >= steps.length && i < total;
-      if (isLetter && !wasLetter && hooks.onLetterStart) hooks.onLetterStart();
+      if (isLetter && !wasLetter && !letterBg.length && hooks.onLetterStart) hooks.onLetterStart();
       if (i === -1 && hooks.onIntroStart) hooks.onIntroStart();
       if (i >= total) {
         if (hooks.onLetterEnd) hooks.onLetterEnd();

@@ -56,3 +56,16 @@ on conflict (id) do update set public = false;
 -- insert into public.secret_steps (friend_id, sort, month, title, body, storage_path, media_type)
 -- values ('<friend-id-from-above>', 1, 'January 2026', 'Where our year began',
 --         'Story text...', 'friend1/01-january.jpg', 'image');
+
+-- Per-step slow zoom + optional letter background photos (e.g. selfies
+-- shown behind the final letter instead of the 3D character).
+alter table public.secret_steps add column if not exists zoom_scale numeric;
+alter table public.secret_steps add column if not exists zoom_origin text;
+alter table public.secret_friends
+  add column if not exists letter_bg_paths jsonb not null default '[]'::jsonb;
+
+-- The serverless API reads with the service role; RLS has no policies, so
+-- explicit grants are required or PostgREST returns errors.
+grant usage on schema public to service_role;
+grant select, insert, update, delete
+  on public.secret_friends, public.secret_steps to service_role;
