@@ -48,8 +48,8 @@ label{display:block;font-size:14px;text-align:left}
 @keyframes ssFloat{0%,100%{transform:translateY(0) rotate(var(--tilt,-1.6deg))}50%{transform:translateY(-8px) rotate(var(--tilt,-1.6deg))}}
 .ss-frame.ss-in{animation:ssIn .9s cubic-bezier(.2,.9,.25,1.2),ssFloat 5s ease-in-out .9s infinite}
 @keyframes ssIn{from{opacity:0;transform:translateX(70px) scale(.86) rotate(5deg)}to{opacity:1;transform:translateY(0) rotate(var(--tilt,-1.6deg))}}
-.ss-media{width:100%;height:calc(100% - 44px);border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1d3a6e,#071426);display:grid;place-items:center}
-.ss-media img,.ss-media video{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.ss-media{width:100%;height:calc(100% - 44px);border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1d3a6e,#071426);display:grid;place-items:center;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.ss-media img,.ss-media video{display:block;width:auto;height:auto;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain}
 .ss-frame figcaption{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:italic 700 15px Georgia,serif;color:#7a5a1e}
 .ss-text{width:min(92vw,560px);margin:14px auto 0;text-align:left;padding-top:16px}
 .ss-text.ss-fade{animation:ssFade .8s ease both}
@@ -64,8 +64,8 @@ label{display:block;font-size:14px;text-align:left}
 .ss-back{background:#22365e;color:var(--cream)}
 .ss-next{background:linear-gradient(#f3cf7d,#d9ad55);color:#231603}
 
-@media (max-width:700px){.ss-frame{width:min(94vw,44dvh)}.ss-text{width:94vw}.ss-text h2{font-size:30px}.ss-text p{font-size:19px}.ss-row{width:94vw}.ss-row button{flex:1;padding:12px 8px}}
-@media (min-width:701px){.ss-frame{width:min(520px,54dvh)}.ss-text{width:560px}.ss-text h2{font-size:42px}.ss-text p{font-size:23px}.ss-row button{padding:14px 36px;font-size:19px}}
+@media (max-width:700px){#frame{width:min(70vw,31dvh)}.picker{margin-top:6px}.ss-frame{width:min(94vw,44dvh)}.ss-text{width:94vw}.ss-text h2{font-size:30px}.ss-text p{font-size:19px}.ss-row{width:94vw}.ss-row button{flex:1;padding:12px 8px}}
+@media (min-width:701px){#frame{width:min(420px,42dvh)}.ss-frame{width:min(520px,54dvh)}.ss-text{width:560px}.ss-text h2{font-size:42px}.ss-text p{font-size:23px}.ss-row button{padding:14px 36px;font-size:19px}}
 </style></head><body>
 <button id="snd">Sound off</button><div id="big" aria-live="polite"></div><button id="orb" aria-label="Collect the light"></button><div id="mem"></div>
 <div id="ui"><p>Preparing something special...</p></div>
